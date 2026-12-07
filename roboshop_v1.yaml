@@ -33,6 +33,18 @@
       loop: "{{ ec2_output.results }}"
       when: action == "create"
 
+    - name: Creating route53 record for frontend
+      amazon.aws.route53:
+        state: present
+        type: A
+        zone: "{{ domain_name }}"
+        record: "{{ domain_name }}"
+        ttl: 1
+        value: "{{ item.instances[0].public_ip_address }}"
+        overwrite: true
+      loop: "{{ ec2_output.results }}"
+      when: action == "create" and item.item == "frontend"
+
     - name: Deleting the route53 records
       amazon.aws.route53:
         state: absent
@@ -42,6 +54,16 @@
         ttl: 1
       loop: "{{ instances }}"
       when: action == "delete"
+
+    - name: Deleting the route53 records for frontend
+      amazon.aws.route53:
+        state: absent
+        type: A
+        zone: "{{ domain_name }}"
+        record: "{ domain_name }}"
+        ttl: 1
+      loop: "{{ instances }}"
+      when: action == "delete" and item == "frontend"
 
     - name: Deleting Ec2 instances
       amazon.aws.ec2_instance:
@@ -53,3 +75,5 @@
        wait: false
       loop: "{{ instances }}"
       when: action == "delete"
+    
+    
